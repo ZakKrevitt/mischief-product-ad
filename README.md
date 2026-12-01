@@ -2,6 +2,10 @@
 
 A product page in, a 15 second ad out. A chat model writes a short script from the page and lists every claim it makes, and the kit checks each claim against the page. [tbc/mischief-1](https://openrouter.ai/tbc/mischief-1) makes three takes of each shot, you star the one where the product looks right, and a voice, a music clip and ffmpeg do the rest. The price and name on the closing card are real text, never generated. All on OpenRouter, 50 to 70 cents an ad.
 
+| The product photo (made up) | One take: the script's first camera move |
+| --- | --- |
+| ![A made-up glass pebble lamp](docs/product.jpg) | ![The lamp on a 16:9 frame with a slow camera move](docs/take.gif) |
+
 ## Copy for AI
 
 ```text
