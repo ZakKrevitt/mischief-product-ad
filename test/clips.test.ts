@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MischiefError, type MischiefRequest, type MischiefResult, type VideoJob } from "../src/mischief.ts";
-import { clipHash, priceClips, runClips, type ClipSpec } from "../src/app/clips.ts";
+import { clipHash, formatTotals, priceClips, runClips, type ClipSpec } from "../src/app/clips.ts";
 
 const MP4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]);
 const IMG = new Uint8Array([0xff, 0xd8, 1, 2, 3]);
@@ -110,6 +110,18 @@ test("a job submitted before a crash is resumed by id, not submitted again", asy
   assert.deepEqual(fake.resumed, ["job-from-crash"]);
   assert.equal(records[0]!.status, "done");
   assert.equal(totals.costUsd, 0.015, "the resumed clip shows what it cost");
+  assert.deepEqual([totals.newUsd, totals.resumedUsd], [0, 0.015], "but it was billed in the earlier run");
+  assert.match(formatTotals(totals), /Paid this run: \$0\.000\. Collected \$0\.015 of clips submitted in an earlier run/);
+  await rm(dir, { recursive: true });
+});
+
+test("failed submits that may have billed are shown as 'up to', not as paid", async () => {
+  const dir = await tempDir();
+  const fake = fakeMischief((n) => (n === 1 ? "ok" : "submit-502"));
+  const { totals } = await runClips(specs(2), { dir, generate: fake.generate, resume: fake.resume, concurrency: 1 });
+  assert.equal(totals.newUsd, 0.015);
+  assert.equal(totals.mayBeBilledUsd, 0.015);
+  assert.match(formatTotals(totals), /Paid this run: \$0\.015\. Up to \$0\.015 more for failed submits that may have been billed/);
   await rm(dir, { recursive: true });
 });
 

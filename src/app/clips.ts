@@ -76,6 +76,8 @@ export interface ClipRecord {
   error?: string;
   /** For failed clips: whether OpenRouter may have charged for it. */
   billing?: "not_billed" | "may_be_billed";
+  /** Collected from a job submitted in an earlier run. */
+  resumed?: boolean;
 }
 
 export interface BatchTotals {
@@ -84,8 +86,14 @@ export interface BatchTotals {
   cached: number;
   failed: number;
   skipped: number;
-  /** Paid in this run. */
+  /** Everything counted in this run: newUsd + resumedUsd + mayBeBilledUsd. */
   costUsd: number;
+  /** Clips submitted and finished in this run. */
+  newUsd: number;
+  /** Jobs submitted in an earlier, interrupted run and collected now: billed back then. */
+  resumedUsd: number;
+  /** Estimates for failed submits that may or may not have been billed. */
+  mayBeBilledUsd: number;
   wallTimeMs: number;
 }
 
@@ -222,6 +230,7 @@ export async function runClips(specs: ClipSpec[], opts: RunClipsOptions): Promis
     try {
       if (resuming) {
         rec.jobId = entry!.jobId;
+        rec.resumed = true;
         result = await resumeJob(entry!.jobId!, opts.clientOptions);
       } else {
         let saved = false;
@@ -312,6 +321,9 @@ export async function runClips(specs: ClipSpec[], opts: RunClipsOptions): Promis
       failed: count("failed"),
       skipped: count("skipped"),
       costUsd: round(records.reduce((s, r) => s + r.costUsd, 0)),
+      newUsd: round(records.filter((r) => r.status === "done" && !r.resumed).reduce((s, r) => s + r.costUsd, 0)),
+      resumedUsd: round(records.filter((r) => r.resumed && r.status === "done").reduce((s, r) => s + r.costUsd, 0)),
+      mayBeBilledUsd: round(records.filter((r) => r.status === "failed").reduce((s, r) => s + r.costUsd, 0)),
       wallTimeMs: Date.now() - started,
     },
   };
@@ -322,7 +334,10 @@ export function formatTotals(t: BatchTotals): string {
   if (t.cached) parts.push(`${t.cached} reused`);
   if (t.failed) parts.push(`${t.failed} failed`);
   if (t.skipped) parts.push(`${t.skipped} not started`);
-  return `${parts.join(", ")}. Paid this run: $${t.costUsd.toFixed(3)}. Wall time ${(t.wallTimeMs / 1000).toFixed(0)} s.`;
+  let cost = `Paid this run: $${t.newUsd.toFixed(3)}.`;
+  if (t.resumedUsd) cost += ` Collected $${t.resumedUsd.toFixed(3)} of clips submitted in an earlier run (billed then).`;
+  if (t.mayBeBilledUsd) cost += ` Up to $${t.mayBeBilledUsd.toFixed(3)} more for failed submits that may have been billed: check https://openrouter.ai/activity.`;
+  return `${parts.join(", ")}. ${cost} Wall time ${(t.wallTimeMs / 1000).toFixed(0)} s.`;
 }
 
 async function readLedger(dir: string): Promise<Ledger> {
