@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ad review</title>
+  <meta name="description" content="Review a product ad: the script and its claims, each beat's takes beside the product photo, and the cut.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317191c'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%237fcfc1'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="name">mischief-product-ad</span>
+    <label class="sr" for="pick">Ad</label>
+    <select id="pick" hidden></select>
+  </header>
+
+  <main id="empty" class="message" hidden>
+    <h1>No ads yet</h1>
+    <p>Make one from the command line, then reload this page:</p>
+    <pre><code>npm run ad -- plan samples/tidepool-lamp/product.json</code></pre>
+  </main>
+
+  <main id="failed" class="message" hidden>
+    <h1>The ad could not load</h1>
+    <p id="failed-text"></p>
+  </main>
+
+  <main id="review" class="review" hidden>
+    <aside class="product">
+      <div id="product-photo-slot"></div>
+      <h1 id="title"></h1>
+      <p id="price" class="price"></p>
+      <p id="source" class="muted"></p>
+      <h2>Claims</h2>
+      <p class="muted">Every fact the voice states must be on the product page.</p>
+      <ol id="claims" class="claims"></ol>
+      <p id="paid" class="muted"></p>
+    </aside>
+
+    <section class="beats" aria-labelledby="beats-title">
+      <h2 id="beats-title" class="sr">Beats</h2>
+      <p id="next" class="next" role="status" aria-live="polite"></p>
+      <ol id="beats"></ol>
+      <section class="closing">
+        <h3>Closing</h3>
+        <p class="line" id="closing"></p>
+      </section>
+      <section id="cut-section" class="cut" hidden>
+        <h2>The cut</h2>
+        <video id="cut" controls playsinline></video>
+        <p id="cut-meta" class="muted"></p>
+      </section>
+    </section>
+  </main>
+
+  <template id="beat-template">
+    <li class="beat">
+      <p class="line"></p>
+      <p class="muted motion"></p>
+      <div class="takes" role="radiogroup">
+        <figure class="frame">
+          <figcaption>Start frame</figcaption>
+        </figure>
+      </div>
+      <p class="muted takes-note"></p>
+    </li>
+  </template>
+
+  <template id="take-template">
+    <figure class="take">
+      <video muted loop playsinline autoplay preload="metadata"></video>
+      <figcaption>
+        <label><input type="radio"><span></span></label>
+      </figcaption>
+    </figure>
+  </template>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "mischief-product-ad",
+  "version": "0.1.0",
+  "description": "A product page to a 15 s ad: script with checked claims, mischief takes you star, voiceover, music and an ffmpeg cut, on OpenRouter",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "dev": "tsx src/app/main.ts",
+    "ad": "tsx scripts/ad.ts",
+    "make-still": "tsx scripts/make-still.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check-keys": "bash scripts/check-keys.sh",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  }
+}
