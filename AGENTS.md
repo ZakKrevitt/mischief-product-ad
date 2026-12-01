@@ -63,4 +63,5 @@ Listens on 127.0.0.1. Refuses other Host headers, other origins, and POSTs that 
 ## What surprised us
 
 - Asking a model to "only use claims from the page" is not enough on its own; asking it to quote the page and checking the quote in code catches the inventions it does make.
+- The keep-the-product sentence holds shape well but not colour. On the sample lamp (3 s push in at 480p), shape and order held while the inner glow faded and two pebbles shifted hue by the last frame. The cut takes each clip from its start, so short lines use the truest part; tell users to check the last frame of a take before starring it.
 - Three takes cost three times one take, but a redo later costs the same and is just as unreviewed, so the takes are the cheaper way to get one good shot.

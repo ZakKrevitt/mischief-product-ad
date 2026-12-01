@@ -107,6 +107,8 @@ Prices from OpenRouter on 2026-12-01; check the current ones. The speech price i
 ## Watch out
 
 - Ads must show the real product. Check every take against the photo before starring it.
+- mischief drifts colour on products, even when the prompt asks it not to. In the sample take (a slow push in, 3 s), the lamp kept its shape and the order of its pebbles, but by the last frame the glow in the top two pebbles was gone, one pebble had shifted from green toward teal and the white one had turned cream. Check the last frame, not just the first.
+- For products where colour must be exact (paint, fabric, cosmetics): the cut uses each take from its start, and a beat with a short voice line uses only its first 2 to 3 s, where the colour is still close to the photo. Keep those lines short, prefer gentle moves (slow push in, slight drift) over light sweeps and orbits, and make a few takes so you can star the one that holds. If none holds, use the product photo itself on the closing card and keep the moving shots for context.
 - Use it only on your own products and photos, or ones you have the rights to.
 - The speech call has not been tested by the kit authors (its request shape is from the OpenRouter docs). If it fails, the rest still works: `cut --silent` makes a draft without voice.
 - The voice may run past 15 s if the lines are long. The cut says by how much rather than speeding the voice up.
