@@ -57,7 +57,7 @@ Needs Node 20.12 or newer, and ffmpeg (for timing the lines and the cut).
 git clone https://github.com/ZakKrevitt/mischief-product-ad && cd mischief-product-ad
 npm install
 cp .env.example .env                        # then paste your key from openrouter.ai/settings/keys
-npm run make-still                          # the sample product photo, a made-up glass lamp (about $0.14)
+npm run make-still                          # the sample lamp photo: already in the repo, so free (about $0.14 for a new one)
 npm run ad -- plan samples/tidepool-lamp/product.json
 npm run ad -- takes tidepool-lamp --dry-run # free: the price of the takes
 npm run ad -- takes tidepool-lamp           # 3 takes per beat, 5 s at 720p, about $0.45 for 3 beats

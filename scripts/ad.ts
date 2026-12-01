@@ -46,6 +46,8 @@ const fail = (m: string): never => {
   console.error(m);
   process.exit(1);
 };
+// A step that stops with an error prints its message, not a stack trace.
+process.on("uncaughtException", (e) => fail(e instanceof Error ? e.message : String(e)));
 const [command, ...args] = positionals;
 const store = new AdStore("ads");
 const money = (n: number, est = false) => `${est ? "~" : ""}$${n.toFixed(4)}`;
