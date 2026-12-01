@@ -69,6 +69,8 @@ export interface CostLine {
   costIsEstimate: boolean;
   wallTimeMs: number;
   at: string;
+  /** A take that failed after its submit may have been billed: an estimate, replaced if the same job is collected later. */
+  maybeBilled?: boolean;
 }
 
 export interface Ad {
@@ -328,8 +330,15 @@ export async function makeTakes(store: AdStore, ad: Ad, opts: TakeOptions = {}):
         const take = ad.beats[s.beat - 1]!.takes.find((t) => t.key === rec.key)!;
         take.status = rec.status;
         if (rec.video) take.file = `takes/${rec.video}`;
+        const step = `take ${rec.key}`;
+        // Collecting a job that failed earlier replaces its "may be billed" line, so it is counted once.
+        if (rec.status === "done" && rec.resumed) ad.costs = ad.costs.filter((c) => !(c.step === step && c.maybeBilled));
+        if (rec.status === "failed" && rec.costUsd > 0 && !ad.costs.some((c) => c.step === step && c.maybeBilled)) {
+          // Billed or maybe billed, with no video (for example the download failed): keep it in the ad's total.
+          ad.costs.push({ step, model: "tbc/mischief-1", costUsd: rec.costUsd, costIsEstimate: true, wallTimeMs: rec.wallTimeMs ?? 0, at: new Date().toISOString(), maybeBilled: true });
+        }
         if (rec.status === "done") {
-          logCost(ad, `take ${rec.key}`, { value: null, model: "tbc/mischief-1", costUsd: rec.costUsd, costIsEstimate: rec.costIsEstimate, wallTimeMs: rec.wallTimeMs ?? 0 });
+          logCost(ad, step, { value: null, model: "tbc/mischief-1", costUsd: rec.costUsd, costIsEstimate: rec.costIsEstimate, wallTimeMs: rec.wallTimeMs ?? 0 });
           take.costUsd = rec.costUsd;
           take.costIsEstimate = rec.costIsEstimate;
           take.wallTimeMs = rec.wallTimeMs;

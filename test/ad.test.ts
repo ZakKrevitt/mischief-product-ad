@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import sharp from "sharp";
-import type { MischiefRequest, MischiefResult, VideoJob } from "../src/mischief.ts";
+import { MischiefError, type MischiefRequest, type MischiefResult, type VideoJob } from "../src/mischief.ts";
 import { acceptClaim, AdStore, cutAd, makeMusicTrack, makeTakes, makeVoice, planAd, priceTakes, star, totalCost, type Ad } from "../src/app/ad.ts";
 import { closingCard, cutArgs, hasFfmpeg, mediaSeconds, planCut, renderCut, wrapName } from "../src/app/cut.ts";
 import { audioKind, chatJson, decodeChunks, music, parseAudioStream, speech, wrapPcm, type Paid } from "../src/app/openrouter.ts";
@@ -263,6 +263,33 @@ test("takes: 3 per beat are 3 different paid clips; a rerun pays nothing; starri
   assert.equal(saved.beats[1]!.starred, 3);
   assert.throws(() => star(saved, 2, 4), /no finished take 4/);
   assert.throws(() => star(saved, 9, 1), /No beat 9/);
+});
+
+test("a take billed but not downloaded stays in the ad's total, once, and is replaced when collected", async () => {
+  const { store, ad } = await plannedAd();
+  const billed = { polling_url: "", status: "completed" as const, usage: { cost: 0.05 } };
+  const generate = async (_req: MischiefRequest, opts: { onUpdate?: (j: VideoJob) => void } = {}): Promise<MischiefResult> => {
+    opts.onUpdate?.({ id: "job-1", polling_url: "", status: "pending" });
+    throw new MischiefError("OpenRouter 502 on GET /content", 502, undefined, { id: "job-1", ...billed }, "download");
+  };
+  const resume = async (job: VideoJob | string): Promise<MischiefResult> => {
+    throw new MischiefError("still down", 502, undefined, { id: typeof job === "string" ? job : job.id, ...billed }, "download");
+  };
+  const first = await makeTakes(store, ad, { takes: 1, beats: [1], generate, resume });
+  assert.equal(first.failed, 1);
+  assert.equal(totalCost(ad), 0.051, "script + the billed take");
+  assert.equal(ad.costs.filter((c) => c.maybeBilled).length, 1);
+
+  const saved = await store.load(ad.id);
+  const collect = async (job: VideoJob | string): Promise<MischiefResult> => ({
+    job: { id: typeof job === "string" ? job : job.id, ...billed }, video: new Uint8Array([0, 0, 0, 24]), costUsd: 0.05, estimatedCostUsd: 0.05, wallTimeMs: 3, request: { prompt: "", duration: 5, resolution: "720p" },
+  });
+  const fresh = fakeGenerate();
+  const second = await makeTakes(store, saved, { takes: 1, beats: [1], generate: fresh.generate, resume: collect });
+  assert.equal(fresh.requests.length, 0, "the same job is collected, not paid for again");
+  assert.equal(second.done, 1);
+  assert.equal(totalCost(saved), 0.051, "counted once");
+  assert.equal(saved.costs.filter((c) => c.maybeBilled).length, 0);
 });
 
 test("cheap demo settings: one take of one beat at 3 s 480p is one $0.015 clip", async () => {
