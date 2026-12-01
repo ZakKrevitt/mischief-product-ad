@@ -55,7 +55,7 @@ const needKey = () => process.env.OPENROUTER_API_KEY || fail("OPENROUTER_API_KEY
 const load = async (): Promise<Ad> => (args[0] ? store.load(args[0]) : fail(`Usage: npm run ad -- ${command} <ad>`));
 const beatList = () => values.beats?.split(",").map((s) => Number(s.trim())).filter((n) => n > 0);
 const costLine = (ad: Ad, from: number) => {
-  for (const c of ad.costs.slice(from)) console.log(`  paid ${c.step}: ${money(c.costUsd, c.costIsEstimate)}, ${(c.wallTimeMs / 1000).toFixed(1)} s (${c.model})`);
+  for (const c of ad.costs.slice(from)) console.log(`  ${c.maybeBilled ? "may have paid" : "paid"} ${c.step}: ${money(c.costUsd, c.costIsEstimate)}, ${(c.wallTimeMs / 1000).toFixed(1)} s (${c.model})`);
   console.log(`This ad so far: $${totalCost(ad).toFixed(3)}`);
 };
 
@@ -74,7 +74,8 @@ function show(ad: Ad) {
     ad.script.claims.forEach((c, i) => console.log(`  ${i + 1}. ${c.supported ? "on the page " : c.accepted ? "accepted    " : "NOT FOUND   "} ${c.text}  <- "${c.quote}"`));
   } else console.log("Claims: none.");
   if (ad.cut) console.log(`Cut: ads/${ad.id}/${ad.cut.file}, ${ad.cut.seconds.toFixed(1)} s${ad.cut.silent ? ", silent draft" : ""}`);
-  console.log(`Paid so far: $${totalCost(ad).toFixed(3)}`);
+  const maybe = ad.costs.filter((c) => c.maybeBilled).reduce((a, c) => a + c.costUsd, 0);
+  console.log(`Paid so far: $${totalCost(ad).toFixed(3)}${maybe ? ` (including up to $${maybe.toFixed(3)} for failed takes that may have been billed: check https://openrouter.ai/activity)` : ""}`);
 }
 
 switch (command) {
