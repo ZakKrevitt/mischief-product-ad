@@ -20,8 +20,10 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   MISCHIEF_MODEL,
+  MischiefError,
   billingOutcome,
   createBatchGuard,
+  downloadExpired,
   estimateCostUsd,
   generate as mischiefGenerate,
   mapWithConcurrency,
@@ -269,7 +271,9 @@ export async function runClips(specs: ClipSpec[], opts: RunClipsOptions): Promis
     if (failure !== null || !result) {
       if (guard.failed(failure) && stopReason === null) stopReason = `Stopped the batch after: ${(failure as Error).message}`;
       const billing = billingOutcome(failure);
-      const job = resumableJob(failure) ?? lastJob;
+      // The job the failure was about, even when its output has expired and it cannot be resumed.
+      const job = failedJob(failure) ?? lastJob;
+      const expired = downloadExpired(failure);
       if (job?.status === "completed") {
         // Billed, then the download failed: count what it cost.
         const cost = typeof job.usage?.cost === "number" ? job.usage.cost : null;
@@ -284,9 +288,9 @@ export async function runClips(specs: ClipSpec[], opts: RunClipsOptions): Promis
       const stillRunning = rec.jobId && resumableJob(failure) && job?.status !== "completed";
       ledger[rec.hash] = stillRunning
         ? { key: spec.key, jobId: rec.jobId, submittedAt: ledger[rec.hash]?.submittedAt, status: "submitted", error: rec.error }
-        : job?.status === "completed" && rec.jobId
+        : job?.status === "completed" && rec.jobId && !expired
           ? { key: spec.key, jobId: rec.jobId, status: "submitted", costUsd: rec.costUsd, error: rec.error }
-          : { key: spec.key, jobId: rec.jobId, status: "failed", billing, error: rec.error };
+          : { key: spec.key, jobId: rec.jobId, status: "failed", billing, costUsd: rec.costUsd || undefined, error: rec.error };
       await persist();
       return emit(rec);
     }
@@ -338,6 +342,12 @@ export function formatTotals(t: BatchTotals): string {
   if (t.resumedUsd) cost += ` Collected $${t.resumedUsd.toFixed(3)} of clips submitted in an earlier run (billed then).`;
   if (t.mayBeBilledUsd) cost += ` Up to $${t.mayBeBilledUsd.toFixed(3)} more for failed submits that may have been billed: check https://openrouter.ai/activity.`;
   return `${parts.join(", ")}. ${cost} Wall time ${(t.wallTimeMs / 1000).toFixed(0)} s.`;
+}
+
+/** The job a failed poll or download was about. Unlike resumableJob, it is kept when the output has expired. */
+function failedJob(err: unknown): VideoJob | undefined {
+  if (!(err instanceof MischiefError) || !err.job) return undefined;
+  return err.phase === "poll" || err.phase === "download" ? err.job : undefined;
 }
 
 async function readLedger(dir: string): Promise<Ledger> {

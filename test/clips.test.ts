@@ -249,3 +249,25 @@ test("a corrupt ledger is reported, not silently replaced", async () => {
   await assert.rejects(runClips(specs(1), { dir }), /not valid JSON/);
   await rm(dir, { recursive: true });
 });
+
+test("a resumed job whose output expired counts its reported cost and is not resumed again", async () => {
+  const dir = await tempDir();
+  const fake = fakeMischief(() => "poll-timeout");
+  const [spec] = specs(1);
+  await runClips([spec!], { dir, generate: fake.generate, resume: async () => { throw new MischiefError("Timed out", undefined, undefined, { id: "job-1", polling_url: "", status: "in_progress" }, "poll"); } });
+  let calls = 0;
+  const expired = async () => {
+    calls++;
+    const job: VideoJob = { id: "job-1", polling_url: "", status: "completed", usage: { cost: 0.02 }, expires_at: 1 };
+    throw new MischiefError("OpenRouter 410 on GET /content", 410, undefined, job, "download");
+  };
+  const { records } = await runClips([spec!], { dir, generate: fake.generate, resume: expired });
+  assert.equal(records[0]!.status, "failed");
+  assert.equal(records[0]!.costUsd, 0.02, "the reported cost, not the estimate");
+  assert.equal(records[0]!.costIsEstimate, false);
+  const ledger = JSON.parse(await readFile(join(dir, "jobs.json"), "utf8"));
+  assert.equal(Object.values(ledger as Record<string, { status: string }>)[0]!.status, "failed");
+  await runClips([spec!], { dir, generate: fake.generate, resume: expired });
+  assert.equal(calls, 1, "an expired job is not resumed on the next run");
+  await rm(dir, { recursive: true, force: true });
+});
