@@ -449,3 +449,20 @@ test("takes change the clip hash only when set, so earlier ledgers keep their ha
   assert.notEqual(clipHash({ ...base, take: 1 }), clipHash({ ...base, take: 2 }));
   assert.notEqual(clipHash(base), clipHash({ ...base, take: 1 }));
 });
+
+
+test("a script parse failure retains its cost and can be rewritten", async () => {
+  const dir = await temp();
+  const input = await productFile(dir);
+  const store = new AdStore(join(dir, "ads"));
+  const bad = fakeChat({ beats: [], closing: "" });
+  await assert.rejects(planAd(store, input, { name: "recovery", chat: bad.chat }));
+  const broken = await store.load("recovery");
+  assert.equal(broken.script, undefined);
+  const before = broken.costs.length;
+  const good = fakeChat();
+  const { ad } = await planAd(store, input, { name: "recovery", rewrite: true, chat: good.chat });
+  assert.equal(good.calls(), 1);
+  assert.equal(ad.script.beats.length, 3);
+  assert.equal(ad.costs.length, before + 1);
+});

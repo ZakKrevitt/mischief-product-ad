@@ -178,7 +178,7 @@ export async function planAd(store: AdStore, input: string, opts: PlanOptions = 
   const ad: Ad = existing ?? { id, createdAt: new Date().toISOString(), product, photos, script: undefined as never, beats: [], costs: [] };
   ad.product = product;
   ad.photos = photos;
-  if (existing && existing.script.hash === hash && !opts.rewrite) {
+  if (existing?.script?.hash === hash && !opts.rewrite) {
     script = { ...parseScriptAgain(existing.script, product), model: existing.script.model, hash };
     scriptCached = true;
   } else {
