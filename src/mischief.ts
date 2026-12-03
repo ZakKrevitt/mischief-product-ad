@@ -316,7 +316,8 @@ export async function resume(jobOrId: VideoJob | string, opts: ClientOptions = {
     try {
       job = await firstWorking(opts, [`/api/v1/videos/${jobOrId}`], async (res) => (await res.json()) as VideoJob);
     } catch (err) {
-      throw tagged(err, "poll");
+      // The read failed, not the paid job. Keep its known identity so callers can resume it.
+      throw tagged(err, "poll", { id: jobOrId, polling_url: `/api/v1/videos/${jobOrId}`, status: "pending" });
     }
   } else {
     job = jobOrId;
